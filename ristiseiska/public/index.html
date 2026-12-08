@@ -1,158 +1,724 @@
 <!DOCTYPE html>
 <html lang="fi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Etä-Ristiseiska</title>
-    <script src="/socket.io/socket.io.js"></script>
-    <style>
-        body { font-family: sans-serif; background: #1a4314; color: white; text-align: center; margin: 0; padding: 5px; }
-        .setup, .game-container { max-width: 500px; margin: 10px auto; background: rgba(0,0,0,0.6); padding: 15px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
-        .hidden { display: none; }
-        .card { display: inline-block; width: 45px; height: 65px; margin: 3px; background: white; color: black; border-radius: 6px; font-weight: bold; cursor: pointer; border: 2px solid #ccc; text-align: center; box-sizing: border-box; font-size: 14px; }
-        .card .card-suit { font-size: 18px; line-height: 1; margin-top: 5px; }
-        .card .card-val { font-size: 14px; margin-top: 2px; }
-        .card.playable { border-color: #00ff00; box-shadow: 0 0 12px #00ff00; animation: glow 1.5s infinite ease-in-out; }
-        .card.red { color: #c0392b; }
-        .card.just-drawn { animation: flashDrawnCard 1.5s cubic-bezier(0.25, 1, 0.5, 1); border-color: #f1c40f !important; }
-        .table-grid { display: flex; justify-content: space-around; gap: 5px; margin: 15px 0; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 8px; }
-        .suit-column { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 23%; padding: 5px; border-radius: 6px; transition: all 0.3s; }
-        .suit-label { font-size: 28px; font-weight: bold; line-height: 1; margin-bottom: 2px; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
-        .suit-label.red { color: #e74c3c; }
-        .suit-column.suit-dead { background: rgba(255, 0, 0, 0.15); opacity: 0.4; border: 1px solid rgba(255, 0, 0, 0.3); }
-        .table-card { display: block; width: 100%; max-width: 45px; height: 55px; background: #fdfefe; color: black; border-radius: 5px; font-weight: bold; border: 2px solid #34495e; text-align: center; font-size: 15px; line-height: 51px; box-shadow: 1px 2px 4px rgba(0,0,0,0.3); box-sizing: border-box; transition: all 0.3s; position: relative; }
-        .table-card.red { color: #c0392b; }
-        .table-card.empty { background: rgba(255,255,255,0.05); border: 2px dashed rgba(255,255,255,0.15); color: rgba(255,255,255,0.15); box-shadow: none; }
-        .table-card.locked { background: #566573 !important; color: #bdc3c7 !important; border-color: #2c3e50 !important; opacity: 0.6; }
-        .table-card.locked::after { content: "🔒"; font-size: 10px; position: absolute; bottom: 2px; right: 2px; line-height: 1; }
-        .table-card.just-played { animation: flashPlayed 1.5s cubic-bezier(0.25, 1, 0.5, 1); border-color: #f1c40f !important; z-index: 10; }
-        button { padding: 10px 15px; font-size: 15px; margin: 3px; cursor: pointer; border-radius: 5px; border: none; background: #e67e22; color: white; font-weight: bold; }
-        button:disabled { background: #7f8c8d; cursor: not-allowed; opacity: 0.5; }
-        #new-game-btn { background: #2ecc71; box-shadow: 0 0 10px #2ecc71; }
-        .my-hand-area { background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; margin-top: 15px; border: 2px solid transparent; transition: 0.3s; }
-        .my-hand-area.my-turn-active { background: rgba(46, 204, 113, 0.15); border-color: #2ecc71; box-shadow: 0 0 15px rgba(46, 204, 113, 0.3); }
-        .bottom-turn-banner { display: block; padding: 6px; border-radius: 4px; font-weight: bold; font-size: 15px; margin-bottom: 8px; background: rgba(255,255,255,0.1); text-align: center; }
-        .bottom-turn-banner.active { background: #f1c40f; color: black; animation: pulse 1.5s infinite; }
-        #log { font-size: 12px; color: #bdc3c7; height: 60px; overflow-y: scroll; margin-top: 10px; background: rgba(0,0,0,0.3); padding: 5px; border-radius: 5px; }
-        @keyframes flashPlayed { 0% { background: #f1c40f; transform: scale(1.15); box-shadow: 0 0 20px #f1c40f; color: black; } 15% { background: #f39c12; transform: scale(1.15); box-shadow: 0 0 20px #f39c12; color: black; } 100% { transform: scale(1); } }
-        @keyframes flashDrawnCard { 0% { background: #f1c40f; transform: scale(1.1); box-shadow: 0 0 15px #f1c40f; color: black; } 30% { background: #f1c40f; transform: scale(1.1); color: black; } 100% { background: white; transform: scale(1); } }
-        @keyframes pulse { 0% { opacity: 0.9; } 50% { opacity: 1; } 100% { opacity: 0.9; } }
-        @keyframes glow { 0% { box-shadow: 0 0 5px #00ff00; } 50% { box-shadow: 0 0 15px #00ff00; } 100% { box-shadow: 0 0 5px #00ff00; } }
-    </style>
-</head>
-<body>
-    <h1>♣️♦️ Ristiseiska Verkossa ♥️♠️</h1>
-    <div id="setup-room" class="setup">
-        <h3>Luo huone tai liity kaverin huoneeseen</h3>
-        <input type="text" id="username" placeholder="Nimimerkkisi" style="padding:8px; width:80%; max-width:250px;"><br><br>
-        <input type="text" id="room-code" placeholder="Huonekoodi (esim. PELI7)" style="padding:8px; width:80%; max-width:250px;"><br><br>
-        <label>Kuinka monta ihmispelaajaa? </label>
-        <select id="total-players" style="padding:6px;">
-            <option value="1">Yksinpeli (Sinä + 3 Bottia)</option>
-            <option value="2">2 Pelaajaa (+2 Bottia)</option>
-            <option value="3">3 Pelaajaa (+1 Botti)</option>
-            <option value="4" selected>4 Pelaajaa (Koko porukka)</option>
-        </select><br><br>
-        <button onclick="joinGame()">Liity / Luo huone</button>
-    </div>
-    <div id="waiting-room" class="setup hidden">
-        <h3>Odotetaan pelaajia...</h3>
-        <div id="player-list"></div>
-    </div>
-    <div id="game-area" class="game-container hidden">
-        <div id="opponents-status" style="margin-bottom:10px; font-size:13px; display:flex; justify-content:space-around; background:rgba(0,0,0,0.2); padding:5px; border-radius:5px;"></div>
-        <div class="table-grid">
-            <div id="col-C" class="suit-column"><div class="suit-label">♣</div><div id="grid-C-low" class="table-card empty">-</div><div id="grid-C-seven" class="table-card empty">-</div><div id="grid-C-high" class="table-card empty">-</div></div>
-            <div id="col-D" class="suit-column"><div class="suit-label red">♦</div><div id="grid-D-low" class="table-card empty red">-</div><div id="grid-D-seven" class="table-card empty red">-</div><div id="grid-D-high" class="table-card empty red">-</div></div>
-            <div id="col-H" class="suit-column"><div class="suit-label red">♥️</div><div id="grid-H-low" class="table-card empty red">-</div><div id="grid-H-seven" class="table-card empty red">-</div><div id="grid-H-high" class="table-card empty red">-</div></div>
-            <div id="col-S" class="suit-column"><div class="suit-label">♠</div><div id="grid-S-low" class="table-card empty">-</div><div id="grid-S-seven" class="table-card empty">-</div><div id="grid-S-high" class="table-card empty">-</div></div>
-        </div>
-        <div style="margin: 10px 0;">
-            <button id="draw-btn" onclick="drawCard()" disabled>Nosta edelliseltä</button>
-            <button id="end-bonus-btn" class="hidden" onclick="endBonusTurn()">Lopeta jatkovuoro</button>
-            <button id="new-game-btn" class="hidden" onclick="requestNewGame()">Haluan uuden pelin! 🔄</button>
-        </div>
-        <div id="hand-area-box" class="my-hand-area">
-            <span id="bottom-turn-banner" class="bottom-turn-banner">Odotetaan vuoroa...</span>
-            <div id="my-cards"></div>
-        </div>
-        <div id="log"></div>
-    </div>
-<script>
-const socket = io(); let currentRoom = ""; let previousTableState = null; let previousHandState = [];
-const suitSymbols = { 'C': '♣', 'D': '♦', 'H': '♥️', 'S': '♠' }; const suitOrder = { 'C': 0, 'D': 1, 'H': 2, 'S': 3 };
-function formatCardValue(v) { if (v === 1) return 'A'; if (v === 11) return 'J'; if (v === 12) return 'Q'; if (v === 13) return 'K'; return v; }
-function joinGame() {
-    const username = document.getElementById('username').value.trim(); const roomCode = document.getElementById('room-code').value.trim().toUpperCase(); const totalPlayers = document.getElementById('total-players').value;
-    if(!username || !roomCode) return alert("Täytä nimi ja huonekoodi!");
-    currentRoom = roomCode; document.getElementById('setup-room').classList.add('hidden'); document.getElementById('waiting-room').classList.remove('hidden');
-    socket.emit('joinRoom', { roomCode, username, totalPlayers });
-}
-socket.on('roomData', ({ players, maxPlayers }) => {
-    const list = document.getElementById('player-list'); list.innerHTML = players.map(p => `<div>👤 ${p.username} liittynyt</div>`).join('');
-    list.innerHTML += `<br><b>Tilanne: ${players.length} / ${maxPlayers} pelaajaa paikalla.</b>`;
-});
-socket.on('gameState', (data) => {
-    document.getElementById('waiting-room').classList.add('hidden'); document.getElementById('game-area').classList.remove('hidden');
-    for (let suit in data.table) {
-        let suitPile = data.table[suit]; let isRed = (suit === 'D' || suit === 'H');
-        let hasSeven = suitPile.includes(7); let lowCards = suitPile.filter(v => v < 7); let highCards = suitPile.filter(v => v > 7);
-        let topLow = lowCards.length > 0 ? Math.min(...lowCards) : null; let topHigh = highCards.length > 0 ? Math.max(...highCards) : null;
-        let lowEl = document.getElementById(`grid-${suit}-low`); let sevenEl = document.getElementById(`grid-${suit}-seven`); let highEl = document.getElementById(`grid-${suit}-high`); let columnEl = document.getElementById(`col-${suit}`);
-        let isLowLocked = (topLow === 1); let isHighLocked = (topHigh === 13);
-        if (isLowLocked && isHighLocked) columnEl.classList.add('suit-dead'); else columnEl.classList.remove('suit-dead');
-        function updateAndAnimate(el, newValue, cacheKey, isLocked) {
-            let oldValue = previousTableState ? previousTableState[suit][cacheKey] : null;
-            if (newValue !== null) {
-                el.innerText = formatCardValue(newValue); el.className = `table-card ${isRed ? 'red' : ''} ${isLocked ? 'locked' : ''}`;
-                if (oldValue !== newValue && previousTableState !== null) { el.classList.remove('just-played'); void el.offsetWidth; el.classList.add('just-played'); }
-            } else { el.className = "table-card empty"; el.innerText = "-"; }
-        }
-        updateAndAnimate(lowEl, topLow, 'topLow', isLowLocked); updateAndAnimate(sevenEl, hasSeven ? 7 : null, 'hasSeven', false); updateAndAnimate(highEl, topHigh, 'topHigh', isHighLocked);
-    }
-    previousTableState = {};
-    for (let suit in data.table) {
-        let suitPile = data.table[suit]; let lowCards = suitPile.filter(v => v < 7); let highCards = suitPile.filter(v => v > 7);
-        previousTableState[suit] = { topLow: lowCards.length > 0 ? Math.min(...lowCards) : null, hasSeven: suitPile.includes(7) ? 7 : null, topHigh: highCards.length > 0 ? Math.max(...highCards) : null };
-    }
-    const myUsername = document.getElementById('username').value; const turnUser = data.playersData[data.currentTurn].username; const isMyTurn = turnUser === myUsername;
-    const drawBtn = document.getElementById('draw-btn'); const endBonusBtn = document.getElementById('end-bonus-btn'); const handBox = document.getElementById('hand-area-box'); const bottomBanner = document.getElementById('bottom-turn-banner');
-    if (isMyTurn) {
-        handBox.classList.add('my-turn-active'); bottomBanner.classList.add('active');
-        if (data.hasBonusTurn) { bottomBanner.innerHTML = `⚡ JATKOVUORO! Pelaa kortti tai lopeta.`; drawBtn.disabled = true; endBonusBtn.classList.remove('hidden'); } 
-        else { bottomBanner.innerHTML = `⭐️ SINUN VUOROSI!`; drawBtn.disabled = data.canPlay; endBonusBtn.classList.add('hidden'); }
-    } else {
-        handBox.classList.remove('my-turn-active'); bottomBanner.classList.remove('active'); bottomBanner.innerHTML = data.hasBonusTurn ? `Vuorossa: ${turnUser} (Jatkovuoro...)` : `Vuorossa: ${turnUser}`;
-        drawBtn.disabled = true; endBonusBtn.classList.add('hidden');
-    }
-    document.getElementById('opponents-status').innerHTML = data.playersData.map(p => `<div><b>${p.username}:</b> ${p.cardCount} kpl</div>`).join('');
-    
-    let drawnCards = [];
-    if (previousHandState.length > 0) {
-        data.myCards.forEach(c => {
-            if (!previousHandState.some(old => old.suit === c.suit && old.value === c.value)) { drawnCards.push(c); }
-        });
-    }
-    previousHandState = [...data.myCards];
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ristiseiska</title>
+<script src="/socket.io/socket.io.js"></script>
 
-    let sortedCards = [...data.myCards].sort((a, b) => { if (suitOrder[a.suit] !== suitOrder[b.suit]) return suitOrder[a.suit] - suitOrder[b.suit]; return a.value - b.value; });
-    const cardsDiv = document.getElementById('my-cards'); cardsDiv.innerHTML = "";
-    sortedCards.forEach(card => {
-        const isPlayable = data.validMoves.some(m => m.suit === card.suit && m.value === card.value); const cardEl = document.createElement('div');
-        let isJustDrawn = drawnCards.some(d => d.suit === card.suit && d.value === card.value);
-        cardEl.className = `card ${isPlayable ? 'playable' : ''} ${(card.suit === 'D' || card.suit === 'H') ? 'red' : ''} ${isJustDrawn ? 'just-drawn' : ''}`;
-        cardEl.innerHTML = `<div class="card-suit">${suitSymbols[card.suit]}</div><div class="card-val">${formatCardValue(card.value)}</div>`;
-        if (isMyTurn && isPlayable) { cardEl.onclick = () => { socket.emit('playCard', { roomCode: currentRoom, card }); }; }
-        cardsDiv.appendChild(cardEl);
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #101d19;
+    color: #f4efe3;
+    font: 16px system-ui, sans-serif;
+}
+
+main {
+    max-width: 900px;
+    margin: auto;
+    padding: 20px;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+h1 {
+    font: bold 32px Georgia;
+    margin: 0;
+    color: #e8c984;
+}
+
+small, .muted {
+    color: #b4c5b9;
+}
+
+section {
+    border: 1px solid #456353;
+    border-radius: 20px;
+    padding: 22px;
+    background: #1a3027;
+}
+
+#setup, #waiting {
+    max-width: 440px;
+    margin: 40px auto;
+}
+
+label {
+    display: block;
+    margin: 14px 0 5px;
+}
+
+input, select, button {
+    font: inherit;
+    border-radius: 9px;
+    padding: 12px;
+    border: 1px solid #607c69;
+}
+
+input, select {
+    width: 100%;
+    background: #10231b;
+    color: white;
+}
+
+button {
+    background: #e8c984;
+    color: #17251d;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+#join {
+    width: 100%;
+    margin-top: 22px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+#players {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.player {
+    flex: 1;
+    min-width: 100px;
+    padding: 10px;
+    border: 1px solid #456353;
+    border-radius: 12px;
+    background: #172b23;
+    overflow-wrap: anywhere;
+}
+
+.player.active {
+    border-color: #e8c984;
+    box-shadow: 0 0 0 1px #e8c984;
+}
+
+.player b {
+    display: block;
+}
+
+.felt {
+    background: radial-gradient(
+        ellipse, #286044, #174331
+    );
+    border: 4px solid #80613d;
+    border-radius: 25px;
+    padding: 18px 8px;
+    box-shadow: inset 0 0 35px #102d23;
+}
+
+.table {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.pile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.suit {
+    font-size: 26px;
+}
+
+.card {
+    width: 57px;
+    height: 80px;
+    background: #fffdf5;
+    color: #18201d;
+    border: 1px solid #d5cdbb;
+    border-radius: 8px;
+    box-shadow: 0 3px 5px #0005;
+    position: relative;
+    padding: 4px;
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    font: bold 15px Georgia;
+}
+
+.card .center {
+    align-self: center;
+    font-size: 26px;
+}
+
+.card .bottom {
+    align-self: flex-end;
+    transform: rotate(180deg);
+}
+
+.red {
+    color: #b52d3a;
+}
+
+.empty {
+    background: #ffffff0b;
+    border: 1px dashed #ffffff45;
+    box-shadow: none;
+}
+
+.locked {
+    opacity: .55;
+}
+
+.hand {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 14px 0;
+}
+
+.hand .card {
+    cursor: default;
+}
+
+.hand .legal {
+    outline: 2px solid #e8c984;
+    cursor: pointer;
+    transform: translateY(-3px);
+}
+
+.hand .legal:hover {
+    transform: translateY(-8px);
+}
+
+.hand .legal:focus-visible {
+    outline: 3px solid white;
+}
+
+.banner {
+    text-align: center;
+    padding: 12px;
+    font-weight: bold;
+    color: #e8c984;
+}
+
+.actions {
+    text-align: center;
+}
+
+.notice {
+    padding: 10px;
+    border: 1px solid #e8c984;
+    border-radius: 9px;
+    margin: 10px 0;
+    color: #f8dfaa;
+}
+
+.log {
+    height: 115px;
+    overflow: auto;
+    font-size: 13px;
+    color: #c1d1c6;
+    line-height: 1.6;
+    background: #10231b;
+    padding: 10px;
+    border-radius: 9px;
+}
+
+.flash {
+    animation: flash .8s;
+}
+
+@keyframes flash {
+    50% {
+        box-shadow: 0 0 16px 5px #e8c984;
+    }
+}
+
+@media (max-width: 500px) {
+    main {
+        padding: 10px;
+    }
+
+    section {
+        padding: 10px;
+    }
+
+    h1 {
+        font-size: 26px;
+    }
+
+    .card {
+        width: 43px;
+        height: 62px;
+        font-size: 12px;
+    }
+
+    .card .center {
+        font-size: 21px;
+    }
+
+    .hand {
+        gap: 5px;
+    }
+
+    .felt {
+        padding: 10px 4px;
+    }
+
+    .player {
+        min-width: 75px;
+        font-size: 13px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+    <h1>♣ Ristiseiska</h1>
+    <small id="room">VERKKOPELI · 2.0</small>
+</header>
+
+<section id="setup">
+    <h2>Pelipöytään</h2>
+
+    <p class="muted">
+        Pelaa kavereiden tai bottien kanssa.
+    </p>
+
+    <label for="name">Nimimerkki</label>
+    <input id="name"
+           maxlength="24"
+           autocomplete="nickname">
+
+    <label for="code">Huonekoodi</label>
+    <input id="code"
+           maxlength="24"
+           placeholder="Esim. PELI7">
+
+    <label for="total">Pelaajia yhteensä</label>
+    <select id="total">
+        <option>3</option>
+        <option selected>4</option>
+    </select>
+
+    <label for="humans">Ihmispelaajia</label>
+    <select id="humans"></select>
+
+    <p class="muted" id="bots"></p>
+
+    <button id="join">Luo huone / liity</button>
+
+    <p class="muted">
+        Liittyessäsi olemassa olevaan huoneeseen
+        käytetään sen luojan asetuksia.
+    </p>
+</section>
+
+<section id="waiting" class="hidden">
+    <h2>Odotetaan pelaajia</h2>
+    <p id="waitingText"></p>
+    <button onclick="location.reload()">Poistu</button>
+</section>
+
+<section id="game" class="hidden">
+
+    <div id="players"></div>
+
+    <div class="felt">
+        <div class="table" id="table"></div>
+    </div>
+
+    <div id="banner"
+         class="banner"
+         aria-live="polite">
+    </div>
+
+    <div class="actions">
+        <button id="action" class="hidden"></button>
+        <button id="again" class="hidden">
+            Uusi jako
+        </button>
+    </div>
+
+    <div id="notice"
+         class="notice hidden"
+         aria-live="polite">
+    </div>
+
+    <div class="hand" id="hand"></div>
+
+    <div id="log"
+         class="log"
+         aria-live="polite">
+    </div>
+
+    <p class="muted" style="font-size:12px">
+        Ensimmäinen kierros ilman nostoa ·
+        Viimeistä korttia ei ryöstetä
+    </p>
+
+    <button onclick="if(confirm('Poistutaanko pelistä?'))location.reload()">
+        Poistu pelistä
+    </button>
+
+</section>
+</main>
+
+<script>
+
+const $ = id => document.getElementById(id);
+const socket = io();
+
+const suits = ['C', 'D', 'H', 'S'];
+
+const symbols = {
+    C: '♣',
+    D: '♦',
+    H: '♥',
+    S: '♠'
+};
+
+const rank = v =>
+    ({1:'A',11:'J',12:'Q',13:'K'})[v] || v;
+
+let previous = {};
+let noticeTimer;
+
+function show(id, on = true) {
+    $(id).classList.toggle('hidden', !on);
+}
+
+function options() {
+    const old = Number($('humans').value) || 1;
+    const n = Number($('total').value);
+
+    $('humans').replaceChildren(
+        ...Array.from({ length: n }, (_, i) =>
+            new Option(`${i + 1} ihmispelaajaa`, i + 1)
+        )
+    );
+
+    $('humans').value = Math.min(old, n);
+    botText();
+}
+
+function botText() {
+    const count =
+        Number($('total').value) -
+        Number($('humans').value);
+
+    $('bots').textContent =
+        `${count} bottia täydentää pöydän.`;
+}
+
+$('total').onchange = options;
+$('humans').onchange = botText;
+
+options();
+
+$('join').onclick = () => {
+    const name = $('name').value.trim();
+    const code = $('code').value.trim();
+
+    if (!name || !code) {
+        return alert('Täytä nimi ja huonekoodi.');
+    }
+
+    $('join').disabled = true;
+
+    socket.emit('join', {
+        name,
+        code,
+        total: $('total').value,
+        humans: $('humans').value
     });
+};
+
+socket.on('errorMsg', m => {
+    alert(m);
+    $('join').disabled = false;
 });
-function drawCard() { socket.emit('drawCard', { roomCode: currentRoom }); }
-function endBonusTurn() { socket.emit('endBonusTurn', { roomCode: currentRoom }); }
-function requestNewGame() { document.getElementById('new-game-btn').disabled = true; document.getElementById('new-game-btn').innerText = "Odotetaan kaveria... ⏳"; socket.emit('requestNewGame', { roomCode: currentRoom }); }
-socket.on('gameOver', () => { document.getElementById('new-game-btn').classList.remove('hidden'); document.getElementById('new-game-btn').disabled = false; document.getElementById('new-game-btn').innerText = "Haluan uuden pelin! 🔄"; document.getElementById('bottom-turn-banner').innerHTML = `🏁 <b>Peli päättyi!</b>`; document.getElementById('bottom-turn-banner').classList.remove('active'); });
-socket.on('resetUI', () => { document.getElementById('new-game-btn').classList.add('hidden'); previousTableState = null; previousHandState = []; });
-socket.on('logMessage', (msg) => { const log = document.getElementById('log'); log.innerHTML += `<div>${msg}</div>`; log.scrollTop = log.scrollHeight; });
-socket.on('errorMsg', (msg) => alert(msg));
+
+socket.on('lobby', d => {
+    show('setup', false);
+    show('waiting');
+
+    $('room').textContent = d.code;
+
+    $('waitingText').textContent =
+        `${d.names.join(', ')} — ` +
+        `${d.names.length}/${d.humans} ihmispelaajaa`;
+});
+
+function card(s, v, legal = false, click = null) {
+    const e = document.createElement(
+        click ? 'button' : 'div'
+    );
+
+    e.className =
+        'card' +
+        (['D', 'H'].includes(s) ? ' red' : '') +
+        (v == null ? ' empty' : '') +
+        (legal ? ' legal' : '');
+
+    if (v != null) {
+        for (const [cls, txt] of [
+            ['top', rank(v)],
+            ['center', symbols[s]],
+            ['bottom', rank(v)]
+        ]) {
+            const x = document.createElement('span');
+
+            x.className = cls;
+            x.textContent = txt;
+
+            e.append(x);
+        }
+    }
+
+    if (click) {
+        e.onclick = click;
+
+        e.setAttribute(
+            'aria-label',
+            `${rank(v)} ${symbols[s]}`
+        );
+    }
+
+    return e;
+}
+
+function addLog(m, priv = false) {
+    const e = document.createElement('div');
+
+    e.textContent = (priv ? '🔒 ' : '') + m;
+
+    $('log').append(e);
+    $('log').scrollTop = $('log').scrollHeight;
+
+    while ($('log').children.length > 200) {
+        $('log').firstChild.remove();
+    }
+}
+
+socket.on('log', m => addLog(m));
+
+socket.on('private', m => {
+    addLog(m, true);
+
+    $('notice').textContent = m;
+    show('notice');
+
+    clearTimeout(noticeTimer);
+
+    noticeTimer = setTimeout(
+        () => show('notice', false),
+        6500
+    );
+});
+
+socket.on('reset', () => {
+    previous = {};
+    $('log').replaceChildren();
+    show('notice', false);
+});
+
+socket.on('state', d => {
+    show('setup', false);
+    show('waiting', false);
+    show('game');
+
+    $('room').textContent = d.code;
+
+    const mine = d.me === d.turn && !d.over;
+
+    // Pelaajat ja korttimäärät
+
+    $('players').replaceChildren(
+        ...d.players.map((p, i) => {
+            const e = document.createElement('div');
+
+            e.className =
+                'player' +
+                (i === d.turn && !d.over ? ' active' : '');
+
+            const b = document.createElement('b');
+
+            b.textContent =
+                p.name + (i === d.me ? ' (sinä)' : '');
+
+            const t = document.createElement('small');
+
+            t.textContent = p.count
+                ? `${p.count} korttia`
+                : '✓ Valmis';
+
+            e.append(b, t);
+
+            return e;
+        })
+    );
+
+    // Pelipöytä
+
+    $('table').replaceChildren(
+        ...suits.map(s => {
+            const p = d.table[s];
+            const e = document.createElement('div');
+
+            e.className = 'pile';
+
+            const title = document.createElement('div');
+
+            title.className = 'suit';
+            title.textContent = symbols[s];
+
+            e.append(title);
+
+            const low = p.filter(v => v < 7);
+            const high = p.filter(v => v > 7);
+
+            const vals = [
+                low.length ? Math.min(...low) : null,
+                p.includes(7) ? 7 : null,
+                high.length ? Math.max(...high) : null
+            ];
+
+            vals.forEach((v, i) => {
+                const c = card(s, v);
+
+                if (v === 1 || v === 13) {
+                    c.classList.add('locked');
+                }
+
+                if (
+                    previous[s] &&
+                    previous[s][i] !== v &&
+                    v != null
+                ) {
+                    c.classList.add('flash');
+                }
+
+                e.append(c);
+            });
+
+            previous[s] = vals;
+
+            return e;
+        })
+    );
+
+    // Vuoron ilmoittaminen
+
+    $('banner').textContent = d.over
+        ? `Peli päättyi · Häviäjä: ${d.loser}`
+        : mine
+            ? (
+                d.bonus
+                    ? 'Jatkovuoro – pelaa tai lopeta'
+                    : d.first
+                        ? 'Sinun vuorosi · ensimmäinen kierros'
+                        : 'Sinun vuorosi'
+            )
+            : `Vuorossa: ${d.players[d.turn].name}`;
+
+    // Omat kortit
+
+    $('hand').replaceChildren(
+        ...[...d.cards]
+            .sort((a, b) =>
+                suits.indexOf(a.suit) -
+                suits.indexOf(b.suit) ||
+                a.value - b.value
+            )
+            .map(c => {
+                const legal = mine && d.valid.some(
+                    v => v.suit === c.suit &&
+                         v.value === c.value
+                );
+
+                return card(
+                    c.suit,
+                    c.value,
+                    legal,
+                    legal
+                        ? () => socket.emit('play', c)
+                        : null
+                );
+            })
+    );
+
+    // Nosto, ohitus ja jatkovuoro
+
+    show('action', !!d.action);
+
+    $('action').textContent = ({
+        pass: 'Ohi',
+        draw: 'Nosta kortti',
+        end: 'Lopeta jatkovuoro'
+    })[d.action] || '';
+
+    $('action').onclick = () => {
+        socket.emit('action');
+    };
+
+    // Uusi jako
+
+    show('again', d.over);
+
+    $('again').disabled = !!d.players[d.me].ready;
+
+    $('again').textContent = $('again').disabled
+        ? 'Odotetaan muita…'
+        : 'Uusi jako';
+
+    $('again').onclick = () => {
+        socket.emit('again');
+    };
+});
+
+socket.on('disconnect', () => {
+    $('banner').textContent =
+        'Yhteys katkesi. Päivitä sivu liittyäksesi uuteen peliin.';
+
+    show('action', false);
+    show('again', false);
+
+    $('hand').querySelectorAll('button').forEach(
+        b => b.disabled = true
+    );
+
+    $('join').disabled = false;
+});
+
 </script>
 </body>
 </html>

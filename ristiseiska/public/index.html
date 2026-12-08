@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fi">
 <head>
@@ -19,20 +20,21 @@ body {
 }
 
 main {
-    max-width: 900px;
-    margin: auto;
-    padding: 20px;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 10px;
 }
 
 header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 24px;
+    gap: 8px;
+    margin-bottom: 12px;
 }
 
 h1 {
-    font: bold 32px Georgia;
+    font: bold 28px Georgia;
     margin: 0;
     color: #e8c984;
 }
@@ -43,14 +45,15 @@ small, .muted {
 
 section {
     border: 1px solid #456353;
-    border-radius: 20px;
-    padding: 22px;
+    border-radius: 14px;
+    padding: 12px;
     background: #1a3027;
 }
 
 #setup, #waiting {
     max-width: 440px;
     margin: 40px auto;
+    padding: 22px;
 }
 
 label {
@@ -76,6 +79,7 @@ button {
     color: #17251d;
     font-weight: 700;
     cursor: pointer;
+    touch-action: manipulation;
 }
 
 button:disabled {
@@ -92,46 +96,54 @@ button:disabled {
     display: none !important;
 }
 
+/* PELAAJIEN TIEDOT */
+
 #players {
     display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-bottom: 16px;
+    flex-wrap: nowrap;
+    gap: 5px;
+    margin-bottom: 10px;
 }
 
 .player {
     flex: 1;
-    min-width: 100px;
-    padding: 10px;
+    min-width: 0;
+    padding: 8px 4px;
+    text-align: center;
+    font-size: 13px;
     border: 1px solid #456353;
-    border-radius: 12px;
+    border-radius: 8px;
     background: #172b23;
     overflow-wrap: anywhere;
 }
 
 .player.active {
-    border-color: #e8c984;
-    box-shadow: 0 0 0 1px #e8c984;
+    border-color: #39ff65;
+    background: #204b30;
+    box-shadow: 0 0 8px #39ff6540;
 }
 
 .player b {
     display: block;
 }
 
+/* PELIPÖYTÄ */
+
 .felt {
     background: radial-gradient(
         ellipse, #286044, #174331
     );
-    border: 4px solid #80613d;
-    border-radius: 25px;
-    padding: 18px 8px;
+    border: 3px solid #80613d;
+    border-radius: 16px;
+    padding: 12px 8px;
     box-shadow: inset 0 0 35px #102d23;
 }
 
 .table {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(4, max-content);
+    justify-content: center;
+    gap: 12px;
 }
 
 .pile {
@@ -143,15 +155,23 @@ button:disabled {
 
 .suit {
     font-size: 26px;
+    line-height: 1.2;
 }
+
+.suit.red {
+    color: #ff6b76;
+}
+
+/* PELIKORTIT */
 
 .card {
     width: 57px;
     height: 80px;
+    flex-shrink: 0;
     background: #fffdf5;
     color: #18201d;
     border: 1px solid #d5cdbb;
-    border-radius: 8px;
+    border-radius: 7px;
     box-shadow: 0 3px 5px #0005;
     position: relative;
     padding: 4px;
@@ -186,59 +206,102 @@ button:disabled {
     opacity: .55;
 }
 
+/* OMAT KORTIT */
+
 .hand {
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 6px;
-    margin: 14px 0;
+    gap: 7px;
+    margin: 16px 0;
+    padding: 5px 0;
 }
 
 .hand .card {
     cursor: default;
 }
 
-.hand .legal {
-    outline: 2px solid #e8c984;
-    cursor: pointer;
-    transform: translateY(-3px);
-}
+/* PELATTAVIEN KORTTIEN KOROSTUS */
 
-.hand .legal:hover {
-    transform: translateY(-8px);
+.hand .legal {
+    outline: 3px solid #39ff65;
+    box-shadow: 0 0 12px #39ff6580;
+    transform: translateY(-4px);
+    cursor: pointer;
+    opacity: 1;
 }
 
 .hand .legal:focus-visible {
     outline: 3px solid white;
 }
 
+@media (hover: hover) {
+    .hand .legal:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 0 18px #39ff65;
+    }
+}
+
+.hand .legal:active {
+    transform: translateY(-1px);
+}
+
+.hand:has(.legal) .card:not(.legal) {
+    opacity: .65;
+}
+
+/* VUOROILMOITUS */
+
 .banner {
     text-align: center;
-    padding: 12px;
+    padding: 10px;
+    margin: 8px 0;
+    border-radius: 8px;
+    font-size: 15px;
     font-weight: bold;
     color: #e8c984;
 }
+
+.banner.my-turn {
+    background: #166534;
+    color: #b7ffca;
+    border: 1px solid #39ff65;
+    box-shadow: 0 0 8px #39ff6520;
+}
+
+/* TOIMINTOPAINIKKEET */
 
 .actions {
     text-align: center;
 }
 
-.notice {
-    padding: 10px;
-    border: 1px solid #e8c984;
-    border-radius: 9px;
-    margin: 10px 0;
-    color: #f8dfaa;
+.actions button {
+    margin-bottom: 5px;
+    min-height: 44px;
 }
 
+/* YKSITYINEN ILMOITUS */
+
+.notice {
+    font-size: 14px;
+    padding: 8px;
+    border: 1px solid #e8c984;
+    border-radius: 9px;
+    margin: 8px 0;
+    color: #f8dfaa;
+    background: #e8c9840d;
+}
+
+/* PELILOKI */
+
 .log {
-    height: 115px;
+    height: 90px;
     overflow: auto;
-    font-size: 13px;
+    font-size: 12px;
     color: #c1d1c6;
     line-height: 1.6;
     background: #10231b;
-    padding: 10px;
+    padding: 8px;
     border-radius: 9px;
 }
 
@@ -252,40 +315,97 @@ button:disabled {
     }
 }
 
+.exit-button {
+    background: transparent;
+    color: #b4c5b9;
+    font-size: 12px;
+    padding: 8px 12px;
+}
+
+/* PUHELIMEN ULKOASU */
+
 @media (max-width: 500px) {
+
     main {
-        padding: 10px;
+        padding: 6px;
     }
 
-    section {
-        padding: 10px;
+    header {
+        margin-bottom: 10px;
     }
 
     h1 {
-        font-size: 26px;
+        font-size: 24px;
     }
 
-    .card {
-        width: 43px;
-        height: 62px;
-        font-size: 12px;
+    header small {
+        font-size: 11px;
+        overflow-wrap: anywhere;
     }
 
-    .card .center {
-        font-size: 21px;
+    section {
+        padding: 8px;
     }
 
-    .hand {
-        gap: 5px;
+    #setup, #waiting {
+        margin: 20px auto;
+        padding: 16px;
     }
 
     .felt {
         padding: 10px 4px;
     }
 
-    .player {
-        min-width: 75px;
+    .table {
+        gap: 10px;
+    }
+
+    .card {
+        width: 45px;
+        height: 65px;
         font-size: 13px;
+        padding: 4px;
+    }
+
+    .card .center {
+        font-size: 23px;
+    }
+
+    .hand {
+        gap: 7px;
+        margin: 12px 0;
+    }
+
+    .player {
+        min-width: 0;
+        font-size: 12px;
+        padding: 6px 3px;
+    }
+
+    .player small {
+        font-size: 11px;
+    }
+
+    .banner {
+        font-size: 14px;
+    }
+}
+
+/* ERITTÄIN KAPEAT PUHELIMET */
+
+@media (max-width: 350px) {
+
+    .table {
+        gap: 7px;
+    }
+
+    .card {
+        width: 42px;
+        height: 61px;
+    }
+
+    .hand {
+        gap: 6px;
     }
 }
 
@@ -303,7 +423,7 @@ button:disabled {
 
 <header>
     <h1>♣ Ristiseiska</h1>
-    <small id="room">VERKKOPELI · 2.0</small>
+    <small id="room">VERKKOPELI · 2.1</small>
 </header>
 
 <section id="setup">
@@ -385,7 +505,8 @@ button:disabled {
         Viimeistä korttia ei ryöstetä
     </p>
 
-    <button onclick="if(confirm('Poistutaanko pelistä?'))location.reload()">
+    <button class="exit-button"
+        onclick="if(confirm('Poistutaanko pelistä?'))location.reload()">
         Poistu pelistä
     </button>
 
@@ -397,7 +518,9 @@ button:disabled {
 const $ = id => document.getElementById(id);
 const socket = io();
 
-const suits = ['C', 'D', 'H', 'S'];
+// Korttien järjestys: risti, ruutu, pata, hertta
+
+const suits = ['C', 'D', 'S', 'H'];
 
 const symbols = {
     C: '♣',
@@ -478,6 +601,8 @@ socket.on('lobby', d => {
         `${d.names.length}/${d.humans} ihmispelaajaa`;
 });
 
+// Pelikortin muodostaminen
+
 function card(s, v, legal = false, click = null) {
     const e = document.createElement(
         click ? 'button' : 'div'
@@ -516,10 +641,16 @@ function card(s, v, legal = false, click = null) {
     return e;
 }
 
+// Pelitapahtumat
+
 function addLog(m, priv = false) {
     const e = document.createElement('div');
 
     e.textContent = (priv ? '🔒 ' : '') + m;
+
+    if (priv) {
+        e.style.color = '#e8c984';
+    }
 
     $('log').append(e);
     $('log').scrollTop = $('log').scrollHeight;
@@ -530,6 +661,8 @@ function addLog(m, priv = false) {
 }
 
 socket.on('log', m => addLog(m));
+
+// Yksityinen ilmoitus nostetusta kortista
 
 socket.on('private', m => {
     addLog(m, true);
@@ -548,6 +681,7 @@ socket.on('private', m => {
 socket.on('reset', () => {
     previous = {};
     $('log').replaceChildren();
+    clearTimeout(noticeTimer);
     show('notice', false);
 });
 
@@ -559,6 +693,8 @@ socket.on('state', d => {
     $('room').textContent = d.code;
 
     const mine = d.me === d.turn && !d.over;
+
+    $('banner').classList.toggle('my-turn', mine);
 
     // Pelaajat ja korttimäärät
 
@@ -598,7 +734,10 @@ socket.on('state', d => {
 
             const title = document.createElement('div');
 
-            title.className = 'suit';
+            title.className =
+                'suit' +
+                (['D', 'H'].includes(s) ? ' red' : '');
+
             title.textContent = symbols[s];
 
             e.append(title);
@@ -643,10 +782,10 @@ socket.on('state', d => {
         : mine
             ? (
                 d.bonus
-                    ? 'Jatkovuoro – pelaa tai lopeta'
+                    ? '⚡ JATKOVUORO – pelaa tai lopeta'
                     : d.first
-                        ? 'Sinun vuorosi · ensimmäinen kierros'
-                        : 'Sinun vuorosi'
+                        ? 'SINUN VUOROSI · ensimmäinen kierros'
+                        : 'SINUN VUOROSI'
             )
             : `Vuorossa: ${d.players[d.turn].name}`;
 
@@ -705,9 +844,13 @@ socket.on('state', d => {
     };
 });
 
+// Verkkoyhteyden katkeaminen
+
 socket.on('disconnect', () => {
     $('banner').textContent =
         'Yhteys katkesi. Päivitä sivu liittyäksesi uuteen peliin.';
+
+    $('banner').classList.remove('my-turn');
 
     show('action', false);
     show('again', false);
